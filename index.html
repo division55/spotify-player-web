@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Spotify Likes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Spotify Web Playback SDK & Chart.js -->
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #fde4e4; }
+        ::-webkit-scrollbar-thumb { background: #f9a8d4; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f472b6; }
+        .neumorphic {
+            background: #fde4e4;
+            border-radius: 20px;
+            box-shadow: 8px 8px 16px #d6c1c1, -8px -8px 16px #ffffff;
+        }
+        .neumorphic-inset {
+            background: #fde4e4;
+            border-radius: 20px;
+            box-shadow: inset 8px 8px 16px #d6c1c1, inset -8px -8px 16px #ffffff;
+        }
+    </style>
+</head>
+<body class="bg-rose-50 text-gray-800 flex items-center justify-center min-h-screen p-4 lg:p-8">
+
+    <div id="app-container" class="w-full max-w-7xl mx-auto">
+        
+        <!-- Login Screen -->
+        <div id="login-screen" class="text-center bg-white p-8 rounded-2xl shadow-lg">
+            <h1 class="text-3xl font-bold text-pink-500 mb-2">Welcome to Your Music Corner</h1>
+            <p class="text-gray-500 mb-6">Enter your Spotify Client ID to play and analyze your 20 most recent liked songs.</p>
+            <div class="mb-6">
+                <input type="text" id="clientIdInput" placeholder="Enter your Spotify Client ID here" class="w-full max-w-md px-4 py-3 border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400 transition">
+            </div>
+            <button onclick="redirectToAuthCodeFlow()" class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 px-8 rounded-full transition-transform transform hover:scale-105 shadow-md flex items-center justify-center mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.438 14.562c-.244.387-.712.512-1.099.268-3.037-1.85-6.812-2.262-11.337-1.237-.462.1-.887-.213-.987-.675-.1-.463.213-.888.675-.988 4.912-1.112 9.062-.65 12.425 1.387.387.244.512.713.262 1.1zM17.5 12.625c-.288.45-.85.6-1.3.312-3.25-1.988-8.2-2.525-12.013-1.387-.525.15-.988-.237-1.137-.762-.15-.525.237-.988.762-1.138 4.287-1.25 9.712-.663 13.363 1.587.45.288.6.85.313 1.3zM17.625 10.5c-.337.525-.987.7-1.512.362-3.813-2.313-9.663-2.5-13.338-1.375-.6.175-1.113-.275-1.288-.875-.175-.6.275-1.113.875-1.288 4.163-1.225 10.488-.975 14.738 1.625.525.325.7.987.363 1.513z"/></svg>
+                Login with Spotify
+            </button>
+        </div>
+
+        <!-- Player Screen -->
+        <div id="player-screen" class="hidden">
+            <h1 class="text-4xl font-bold text-pink-500 mb-8 text-center">Your Latest Likes 💖</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Column -->
+                <div class="lg:col-span-1 flex flex-col gap-8">
+                    <!-- Custom Player UI -->
+                    <div id="custom-player" class="neumorphic p-6 flex flex-col items-center justify-center text-center flex-grow">
+                        <img id="album-art" src="https://placehold.co/300x300/fde4e4/f472b6?text=Music" alt="Album Art" class="w-64 h-64 rounded-2xl shadow-lg mb-6">
+                        <p id="track-name" class="text-2xl font-bold text-gray-800">Select a song</p>
+                        <p id="artist-name" class="text-lg text-gray-500 mb-6">from the playlist</p>
+                        <div class="flex items-center space-x-6 mb-4">
+                             <svg class="w-8 h-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14.832V5.168a1 1 0 00-1.555-.832L4.12 8.168a1 1 0 000 1.664l4.325 3.832zM15.88 8.168a1 1 0 00-1.555-.832V5.168a1 1 0 00-1.555-.832l-4.324 3.832a1 1 0 000 1.664l4.324 3.832a1 1 0 001.555-.832v-2.332a1 1 0 001.555-.832V8.168z"></path></svg>
+                            <div class="p-4 rounded-full bg-pink-500 text-white shadow-lg">
+                                <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8.168v3.664a1 1 0 001.555.832l3.333-1.832a1 1 0 000-1.664l-3.333-1.832z" clip-rule="evenodd"></path></svg>
+                            </div>
+                             <svg class="w-8 h-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path d="M4.12 5.168A1 1 0 002.565 6v8a1 1 0 001.555.832L8.444 11a1 1 0 000-1.664L4.12 5.168zM10 5a1 1 0 00-1.555.832L12.77 9.168a1 1 0 000 1.664l-4.325 3.832A1 1 0 0010 15V5z"></path></svg>
+                        </div>
+                        <p id="playback-status" class="text-sm text-pink-500 font-semibold">Player Ready</p>
+                    </div>
+                    <!-- Vibe Analysis -->
+                    <div id="vibe-analysis" class="neumorphic p-6 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Vibe Profile</h2>
+                        <canvas id="vibeChart" class="max-w-full"></canvas>
+                    </div>
+                </div>
+                <!-- Right Column: Playlist -->
+                <div id="playlist-container" class="lg:col-span-2 neumorphic-inset p-4 lg:p-6 overflow-y-auto" style="max-height: 80vh;">
+                    <!-- Playlist will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let CLIENT_ID = '';
+        const REDIRECT_URI = 'http://127.0.0.1:5500/index.html';
+        const SCOPES = 'user-library-read streaming user-read-email user-read-private user-modify-playback-state';
+
+        const loginScreen = document.getElementById('login-screen');
+        const playerScreen = document.getElementById('player-screen');
+        const clientIdInput = document.getElementById('clientIdInput');
+        const playlistContainer = document.getElementById('playlist-container');
+        
+        const albumArtEl = document.getElementById('album-art');
+        const trackNameEl = document.getElementById('track-name');
+        const artistNameEl = document.getElementById('artist-name');
+        const playbackStatusEl = document.getElementById('playback-status');
+
+        let spotifyPlayer = null;
+        let deviceId = null;
+        let currentAccessToken = null;
+        let vibeChart = null;
+
+        // --- PKCE Helper Functions ---
+        function generateRandomString(length) {
+            let text = '';
+            const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            for (let i = 0; i < length; i++) {
+                text += possible.charAt(Math.floor(Math.random() * possible.length));
+            }
+            return text;
+        }
+
+        async function generateCodeChallenge(codeVerifier) {
+            const data = new TextEncoder().encode(codeVerifier);
+            const digest = await window.crypto.subtle.digest('SHA-256', data);
+            return btoa(String.fromCharCode.apply(null, [...new Uint8Array(digest)]))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        }
+
+        // --- Authentication ---
+        async function redirectToAuthCodeFlow() {
+            CLIENT_ID = clientIdInput.value.trim();
+            if (!CLIENT_ID) { alert('Please enter your Spotify Client ID.'); return; }
+            localStorage.setItem('spotify_client_id', CLIENT_ID);
+
+            const verifier = generateRandomString(128);
+            const challenge = await generateCodeChallenge(verifier);
+            localStorage.setItem("verifier", verifier);
+
+            const params = new URLSearchParams({
+                client_id: CLIENT_ID,
+                response_type: "code",
+                redirect_uri: REDIRECT_URI,
+                scope: SCOPES,
+                code_challenge_method: "S256",
+                code_challenge: challenge,
+            });
+            document.location = `https://accounts.spotify.com/authorize?${params.toString()}`;
+        }
+
+        async function getAccessToken(code) {
+            const verifier = localStorage.getItem("verifier");
+            const clientId = localStorage.getItem('spotify_client_id');
+
+            const params = new URLSearchParams({
+                client_id: clientId,
+                grant_type: "authorization_code",
+                code: code,
+                redirect_uri: REDIRECT_URI,
+                code_verifier: verifier,
+            });
+
+            const result = await fetch("https://accounts.spotify.com/api/token", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: params
+            });
+            const { access_token } = await result.json();
+            return access_token;
+        }
+
+        // --- Spotify SDK Player Initialization ---
+        window.onSpotifyWebPlaybackSDKReady = () => {
+            const setupPlayer = (token) => {
+                spotifyPlayer = new Spotify.Player({
+                    name: 'Cute Web Player',
+                    getOAuthToken: cb => { cb(token); },
+                    volume: 0.5
+                });
+
+                spotifyPlayer.addListener('ready', ({ device_id }) => {
+                    console.log('Ready with Device ID', device_id);
+                    deviceId = device_id;
+                    playbackStatusEl.textContent = "Player Ready";
+                });
+
+                spotifyPlayer.addListener('not_ready', ({ device_id }) => {
+                    console.log('Device ID has gone offline', device_id);
+                    playbackStatusEl.textContent = "Player Offline";
+                });
+                
+                spotifyPlayer.addListener('player_state_changed', (state) => {
+                    if (!state) { return; }
+                    const currentTrack = state.track_window.current_track;
+                    albumArtEl.src = currentTrack.album.images[0].url;
+                    trackNameEl.textContent = currentTrack.name;
+                    artistNameEl.textContent = currentTrack.artists.map(artist => artist.name).join(', ');
+                });
+
+                spotifyPlayer.connect();
+            };
+            
+            window.setupPlayer = setupPlayer;
+        };
+
+        // --- Data Analysis and Visualization ---
+        function analyzeAudioFeatures(features) {
+            // **FIXED**: Added a check to ensure 'features' is an array before calling .filter().
+            if (!Array.isArray(features)) {
+                console.error("Data for filtering is invalid or not an array:", features);
+                return; // Exit the function to prevent the error.
+            }
+
+            const validFeatures = features.filter(feature => feature !== null);
+
+            if (validFeatures.length === 0) { return; }
+
+            const total = validFeatures.length;
+            const avg = validFeatures.reduce((acc, curr) => {
+                acc.danceability += curr.danceability;
+                acc.energy += curr.energy;
+                acc.valence += curr.valence;
+                return acc;
+            }, { danceability: 0, energy: 0, valence: 0 });
+
+            const averages = {
+                danceability: avg.danceability / total,
+                energy: avg.energy / total,
+                valence: avg.valence / total,
+            };
+            
+            renderVibeChart(averages);
+        }
+
+        function renderVibeChart(averages) {
+            const ctx = document.getElementById('vibeChart').getContext('2d');
+            if (vibeChart) { vibeChart.destroy(); }
+            vibeChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Danceability', 'Energy', 'Positivity'],
+                    datasets: [{
+                        label: 'Your Vibe',
+                        data: [averages.danceability, averages.energy, averages.valence],
+                        fill: true,
+                        backgroundColor: 'rgba(244, 114, 182, 0.3)',
+                        borderColor: 'rgb(236, 72, 153)',
+                        pointBackgroundColor: 'rgb(236, 72, 153)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(236, 72, 153)'
+                    }]
+                },
+                options: {
+                    elements: { line: { borderWidth: 3 } },
+                    scales: {
+                        r: {
+                            angleLines: { display: false },
+                            suggestedMin: 0,
+                            suggestedMax: 1,
+                            pointLabels: { font: { size: 14, weight: '600' }, color: '#be185d' },
+                             ticks: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // --- API & UI ---
+        async function getLikedSongs(token) {
+            try {
+                const response = await fetch('https://api.spotify.com/v1/me/tracks?limit=20', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                const tracks = data.items.map(item => item.track);
+
+                if (tracks.length > 0) {
+                    displayPlaylist(tracks);
+                    const trackIds = tracks.map(track => track.id).join(',');
+                    const featuresResponse = await fetch(`https://api.spotify.com/v1/audio-features?ids=${trackIds}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    
+                    if (!featuresResponse.ok) {
+                        const errorData = await featuresResponse.json();
+                        console.error("Error fetching audio features:", errorData);
+                        throw new Error(`Failed to fetch audio features: ${errorData.error.message}`);
+                    }
+
+                    const featuresData = await featuresResponse.json();
+                    
+                    if (featuresData && featuresData.audio_features) {
+                        analyzeAudioFeatures(featuresData.audio_features);
+                    } else {
+                        console.error("Audio features data is missing or malformed:", featuresData);
+                    }
+                }
+            } catch (error) {
+                console.error("Could not fetch songs or features:", error);
+            }
+        }
+
+        function displayPlaylist(tracks) {
+            playlistContainer.innerHTML = '';
+            const trackUris = tracks.map(track => track.uri);
+
+            tracks.forEach(track => {
+                const trackElement = document.createElement('div');
+                trackElement.className = 'flex items-center p-3 rounded-xl hover:bg-rose-200/50 transition-colors duration-200 cursor-pointer';
+                const albumArt = track.album.images[0]?.url || 'https://placehold.co/64x64/f9a8d4/ffffff?text=♫';
+                trackElement.innerHTML = `
+                    <img src="${albumArt}" alt="${track.name} album art" class="w-16 h-16 rounded-lg mr-4 object-cover shadow-md">
+                    <div>
+                        <p class="font-semibold text-gray-800">${track.name}</p>
+                        <p class="text-sm text-gray-500">${track.artists.map(a => a.name).join(', ')}</p>
+                    </div>`;
+                trackElement.onclick = () => playTrack(track.uri, trackUris);
+                playlistContainer.appendChild(trackElement);
+            });
+        }
+
+        async function playTrack(trackUri, allTrackUris) {
+            if (!deviceId) {
+                alert("Player is not ready yet. Please wait a moment.");
+                return;
+            }
+            await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+                method: 'PUT',
+                body: JSON.stringify({ uris: allTrackUris, offset: { uri: trackUri } }),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${currentAccessToken}`
+                },
+            });
+            playbackStatusEl.textContent = "Playing...";
+        }
+
+        // --- On Page Load ---
+        window.onload = async () => {
+            const savedClientId = localStorage.getItem('spotify_client_id');
+            if (savedClientId) {
+                clientIdInput.value = savedClientId;
+            }
+            
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get("code");
+
+            if (code) {
+                currentAccessToken = await getAccessToken(code);
+                if (currentAccessToken) {
+                    const url = new URL(window.location.href);
+                    url.search = '';
+                    window.history.replaceState({}, document.title, url);
+                    
+                    loginScreen.classList.add('hidden');
+                    playerScreen.classList.remove('hidden');
+                    
+                    if (window.setupPlayer) {
+                        window.setupPlayer(currentAccessToken);
+                    }
+                    getLikedSongs(currentAccessToken);
+                }
+            }
+        };
+    </script>
+</body>
+</html>
